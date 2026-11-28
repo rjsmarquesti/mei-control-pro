@@ -17,7 +17,10 @@ const securityHeaders = [
   // CSP conservador — fonts.googleapis/gstatic (Google Fonts, app/globals.css) e
   // n8n.divulgabr.com.br (fetch direto do client em app/captacao/page.tsx) liberados
   // explicitamente; nenhum outro script/fetch externo encontrado no app.
-  { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://n8n.divulgabr.com.br; frame-ancestors 'self';" },
+  // 'unsafe-inline' em script-src é obrigatório: o App Router entrega os dados da página
+  // em <script> inline (sem isso login/dashboard não hidratam) e a landing usa onclick.
+  // Remover só com nonce via middleware, testado em navegador real.
+  { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://n8n.divulgabr.com.br; frame-ancestors 'self';" },
 ]
 
 const nextConfig = {
