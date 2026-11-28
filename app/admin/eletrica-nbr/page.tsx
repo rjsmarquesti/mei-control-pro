@@ -54,7 +54,7 @@ export default function EletricaNbrPage() {
           <Zap size={20} className="text-amber-400" />
         </div>
         <div>
-          <h1 className="text-white font-bold text-lg">Elétrica NBR — Gerador de Código</h1>
+          <h1 className="text-white font-bold text-lg">Eletricomtec Pro — Gerador de Código</h1>
           <p className="text-slate-400 text-sm">Gera o código de ativação para vendas fora da Play Store</p>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function EletricaNbrPage() {
         <p className="text-slate-400 text-xs font-semibold uppercase tracking-wide">Como funciona</p>
         <ul className="text-slate-500 text-xs space-y-1 list-disc list-inside">
           <li>O código é gerado pelo serviço de ativação centralizado</li>
-          <li>O cliente insere e-mail + código no app Elétrica NBR para ativar</li>
+          <li>O cliente insere e-mail + código no app Eletricomtec Pro para ativar</li>
           <li>A ativação é validada online e registrada no banco</li>
           <li>Para revogar, use o painel do activation-service</li>
         </ul>

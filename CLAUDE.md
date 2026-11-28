@@ -2,7 +2,7 @@
 
 **Produto:** MEI Control Pro — SaaS de gestão financeira para MEIs brasileiros  
 **URL produção:** https://app.sismeipro.com.br  
-**Repositório local:** `C:\Users\Rogério\mei-control-pro`
+**Repositório local:** `C:\Users\Rogério\projetos-sismei\mei-control-pro`
 
 ---
 

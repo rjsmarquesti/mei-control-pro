@@ -1,7 +1,7 @@
 # MEI Control Pro — Documentação Técnica
 
 **Versão em produção:** `20260430a` | **Atualizado em:** 2026-04-30
-**Repositório local:** `C:\Users\Rogério\mei-control-pro`
+**Repositório local:** `C:\Users\Rogério\projetos-sismei\mei-control-pro`
 **Produção:** https://app.sismeipro.com.br
 
 ---

@@ -12,7 +12,7 @@ Verificar a última tag usada e incrementar a letra.
 
 ## Comando de build (OBRIGATÓRIO: passar build-args para vars NEXT_PUBLIC_*)
 ```bash
-cd C:\Users\Rogério\mei-control-pro
+cd C:\Users\Rogério\projetos-sismei\mei-control-pro
 docker build --no-cache \
   --build-arg "NEXT_PUBLIC_SUPABASE_URL=https://db.divulgabr.com.br" \
   --build-arg "NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon_key>" \

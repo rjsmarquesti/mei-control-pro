@@ -20,7 +20,7 @@ const nav = [
   { href: '/admin/admins', icon: ShieldCheck, label: 'Administradores' },
   { href: '/admin/conversoes', icon: TrendingUp, label: 'Conversões' },
   { href: '/admin/mei-kit', icon: Key, label: 'MEI Kit' },
-  { href: '/admin/eletrica-nbr', icon: Zap, label: 'Elétrica NBR' },
+  { href: '/admin/eletrica-nbr', icon: Zap, label: 'Eletricomtec Pro' },
   { href: '/admin/configuracoes', icon: Settings, label: 'Configurações' },
 ]
 
