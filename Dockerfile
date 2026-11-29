@@ -54,7 +54,9 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
+# Usa a PORT do ambiente: em produção o app escuta na 80. Com porta fixa o container
+# ficava "unhealthy" e a versão nova nunca substituía a antiga.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/api/mei-config >/dev/null || exit 1
+  CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/api/mei-config" >/dev/null || exit 1
 
 CMD ["node", "server.js"]
