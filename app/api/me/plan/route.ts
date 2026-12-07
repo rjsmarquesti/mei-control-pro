@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { effectivePlan } from '@/lib/effective-plan'
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
       status === 'trial_expired' ||
       (data.isTrial && expires && expires < new Date())
 
-    const rawPlan = trialExpired ? 'free' : (data.subscriptionPlan ?? 'free')
+    const rawPlan = trialExpired ? 'free' : effectivePlan(data)
     const VALID_PLANS = ['free', 'basic', 'pro', 'premium']
     const plan = VALID_PLANS.includes(rawPlan) ? rawPlan : 'premium'
 

@@ -25,7 +25,13 @@ const securityHeaders = [
 
 const nextConfig = {
   output: 'standalone',
+  // Executa instrumentation.ts ao subir o servidor (agendador das exclusões LGPD).
+  experimental: { instrumentationHook: true },
   images: {
+    // Otimizador desligado: o Next 14 não recebe mais correções e as falhas críticas de
+    // execução remota (GHSA-2464-fhr4-w9xw, GHSA-2xp9-vwfh-vxw4) estão nele. O app só usa
+    // next/image com /logo.svg, que já era servido sem otimização. Religar só no Next >= 16.
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 'app.sismeipro.com.br' },
     ],

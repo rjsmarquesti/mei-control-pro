@@ -1,6 +1,6 @@
 {
   "name": "mei-control-pro",
-  "version": "1.5.8",
+  "version": "1.5.9",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "tsx --test __tests__/*.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 __tests__/integration/*.test.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:studio": "prisma studio"

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { paidNotExpiredWhere } from '@/lib/effective-plan'
 
 const N8N_SECRET = process.env.N8N_WEBHOOK_SECRET
 const MEI_LIMITE_ANUAL = Number(process.env.MEI_LIMITE_ANUAL ?? 81000)
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
     const end = new Date(`${year}-12-31`)
 
     const profiles = await prisma.user.findMany({
-      where: { subscriptionPlan: { in: ['basic', 'pro', 'premium'] }, status: 'active' },
+      where: { subscriptionPlan: { in: ['basic', 'pro', 'premium'] }, status: 'active', ...paidNotExpiredWhere() },
       select: { id: true, name: true, email: true, phone: true, cnpj: true },
     })
 
