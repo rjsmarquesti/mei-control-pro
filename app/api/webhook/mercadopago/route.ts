@@ -3,6 +3,7 @@ import { createHmac } from 'crypto'
 import { MercadoPagoConfig, Payment } from 'mercadopago'
 import { upgradeTenantPlan, type TenantPlan } from '@/lib/tenant'
 import { logSecurityEvent } from '@/lib/audit'
+import { applyPaymentReversal, REVERSAL_STATUSES } from '@/lib/payments'
 
 const MP_TOKEN = process.env.MERCADOPAGO_ACCESS_TOKEN ?? ''
 const MP_WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET ?? ''
@@ -56,6 +57,12 @@ export async function POST(req: NextRequest) {
     const mp = new MercadoPagoConfig({ accessToken: MP_TOKEN })
     const paymentClient = new Payment(mp)
     const payment = await paymentClient.get({ id: body.data.id })
+
+    if (payment.status && REVERSAL_STATUSES.has(payment.status)) {
+      const result = await applyPaymentReversal(payment)
+      console.log(`[webhook] Pagamento ${payment.id} ${payment.status}: ${result}`)
+      return NextResponse.json({ ok: true })
+    }
 
     if (payment.status !== 'approved') {
       return NextResponse.json({ ok: true })

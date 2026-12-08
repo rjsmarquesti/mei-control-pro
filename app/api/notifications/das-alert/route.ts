@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { paidNotExpiredWhere } from '@/lib/effective-plan'
 
 const N8N_WEBHOOK = 'https://n8n.divulgabr.com.br/webhook/mei-das-alerta'
 const N8N_SECRET = process.env.N8N_WEBHOOK_SECRET
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     today.setHours(0, 0, 0, 0)
 
     const profiles = await prisma.user.findMany({
-      where: { subscriptionPlan: { in: ['pro', 'premium'] } },
+      where: { subscriptionPlan: { in: ['pro', 'premium'] }, ...paidNotExpiredWhere() },
       select: { id: true, name: true, email: true, phone: true, cnpj: true },
     })
 
