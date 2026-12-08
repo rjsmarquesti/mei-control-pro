@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { ThemeProvider } from 'next-themes'
 import CookieBanner from '@/components/ui/CookieBanner'
 import './globals.css'
@@ -8,12 +8,18 @@ export const metadata: Metadata = {
   description: 'Controle financeiro completo para Microempreendedores Individuais. Faturamento, DAS, IRPF e muito mais.',
   icons: { icon: '/favicon.ico', apple: '/icons/icon-192.png' },
   manifest: '/manifest.json',
-  themeColor: '#7C3AED',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'MEI Pro',
   },
+}
+
+// Next 14 ignora themeColor dentro de metadata; precisa ficar no export viewport
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#7C3AED',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
