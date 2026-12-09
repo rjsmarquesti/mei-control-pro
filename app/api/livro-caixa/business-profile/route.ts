@@ -30,7 +30,8 @@ export async function PUT(req: NextRequest) {
     const before = await ensureLivroCaixaSetup(auth.userId)
     const limitChanging = d.annualLimit !== undefined && (d.annualLimit ?? null) !== (before.annualLimit ? before.annualLimit.toFixed(2) : null)
     if (limitChanging && d.annualLimit !== null && !(d.limitSource ?? before.limitSource)) {
-      return badRequest('Informe a fonte do limite anual (ex.: site oficial consultado).')
+      const error = 'Informe a fonte do limite anual (ex.: site oficial consultado).'
+      return NextResponse.json({ error, details: [{ field: 'limitSource', message: error }] }, { status: 400 })
     }
 
     const toDate = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : parseDateOnly(v))

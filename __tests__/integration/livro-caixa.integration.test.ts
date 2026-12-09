@@ -292,6 +292,17 @@ it('perfil da empresa: criado sob demanda, isolado por usuário, sem mass assign
   assert.equal((await call(R.profile.PUT, 'PUT', '/api/livro-caixa/business-profile', a.token, { email: 'nao-e-email' })).status, 400)
 })
 
+it('perfil da empresa: mudar o limite sem fonte devolve 400 apontando o campo limitSource', async () => {
+  const a = await mkUser()
+  const res = await call(R.profile.PUT, 'PUT', '/api/livro-caixa/business-profile', a.token, { annualLimit: '2000' })
+  assert.equal(res.status, 400)
+  const body = await res.json()
+  assert.equal(body.error, 'Informe a fonte do limite anual (ex.: site oficial consultado).')
+  assert.deepEqual(body.details, [{ field: 'limitSource', message: body.error }])
+  const p = await prisma.businessProfile.findFirstOrThrow({ where: { userId: a.id } })
+  assert.equal(p.annualLimit, null, 'nada é gravado quando falta a fonte')
+})
+
 // ───────────────────────── dashboard ─────────────────────────
 
 it('dashboard: saldo anterior/final, pendentes, limite anual e isolamento', async () => {
