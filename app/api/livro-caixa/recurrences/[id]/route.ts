@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { audit, authenticate, badRequest, isResponse, isUuid, notFound, readJson, serverError } from '@/lib/livro-caixa/access'
 import { materializeRecurrences, recurrenceUpdateSchema, serializeRecurrence } from '@/lib/livro-caixa/recurrences'
-import { parseDateOnly } from '@/lib/livro-caixa/dates'
+import { parseDateOnly, todaySP } from '@/lib/livro-caixa/dates'
 
 type Ctx = { params: { id: string } }
 
@@ -46,6 +46,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     }
     if (d.endDate && d.endDate < before.startDate.toISOString().slice(0, 10)) {
       return badRequest('A data final é anterior à inicial')
+    }
+
+    if (before.status === 'paused' && d.status === 'active') {
+      // Retomar gera só daqui pra frente: pula o que venceu durante a pausa (hoje ainda entra).
+      const [y, m, day] = todaySP().split('-').map(Number)
+      const yesterday = new Date(Date.UTC(y, m - 1, day - 1))
+      if (!before.skippedThrough || before.skippedThrough < yesterday) data.skippedThrough = yesterday
     }
 
     const { count } = await prisma.recurrence.updateMany({ where: { id: params.id, userId: auth.userId }, data })

@@ -14,6 +14,7 @@ process.env.JWT_SECRET = 'segredo-somente-para-testes'
 let prisma: PrismaClient
 let auth: typeof import('../../lib/auth')
 let dates: typeof import('../../lib/livro-caixa/dates')
+let lib: typeof import('../../lib/livro-caixa/recurrences')
 let R: Record<string, any>
 
 before(async () => {
@@ -22,6 +23,7 @@ before(async () => {
   ;(globalThis as any).prisma = prisma
   auth = await import('../../lib/auth')
   dates = await import('../../lib/livro-caixa/dates')
+  lib = await import('../../lib/livro-caixa/recurrences')
   R = {
     list: await import('../../app/api/livro-caixa/recurrences/route'),
     one: await import('../../app/api/livro-caixa/recurrences/[id]/route'),
@@ -61,6 +63,11 @@ function firstOfMonth(back: number): string {
   const [y, m] = dates.todaySP().split('-').map(Number)
   const d = new Date(Date.UTC(y, m - 1 - back, 1))
   return d.toISOString().slice(0, 10)
+}
+
+function yesterday(): string {
+  const [y, m, d] = dates.todaySP().split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
 }
 
 const rec = (over: Record<string, unknown> = {}) => ({
@@ -165,7 +172,7 @@ it('respeita a data final: não gera depois dela', async () => {
 
 // ───────────────────────── pausar, retomar, cancelar ─────────────────────────
 
-it('pausada não gera; retomada volta a gerar o que faltou', async () => {
+it('pausada não gera; retomada gera só daqui pra frente (não cria os meses da pausa)', async () => {
   const a = await mkUser()
   const { json } = await create(a.token, { startDate: firstOfMonth(1) }) // 2 lançamentos
   assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 2)
@@ -174,14 +181,68 @@ it('pausada não gera; retomada volta a gerar o que faltou', async () => {
   assert.equal(pause.status, 200)
   assert.equal((await pause.json()).status, 'paused')
 
-  // recua o início no banco para criar "lacunas" e provar que a pausa as ignora
+  // recua o início no banco para criar "lacunas" no passado (meses em que ficou pausada)
   await prisma.recurrence.update({ where: { id: json.id }, data: { startDate: new Date(`${firstOfMonth(3)}T00:00:00.000Z`) } })
   await call(R.list.GET, 'GET', '/api/livro-caixa/recurrences', a.token)
   assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 2, 'pausada não pode gerar')
 
   const resume = await call(R.one.PATCH, 'PATCH', `/api/livro-caixa/recurrences/${json.id}`, a.token, { status: 'active' }, { id: json.id })
   assert.equal(resume.status, 200)
-  assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 4, 'retomada gera as faltantes')
+  assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 2, 'retomada não cria os meses da pausa')
+  const row = await prisma.recurrence.findFirstOrThrow({ where: { id: json.id } })
+  assert.equal(row.skippedThrough?.toISOString().slice(0, 10), yesterday())
+
+  // daqui pra frente continua: o próximo mês é gerado normalmente
+  await lib.materializeRecurrences({ onlyUserId: a.id, today: firstOfMonth(-1) })
+  const txs = await prisma.transaction.findMany({ where: { userId: a.id }, orderBy: { date: 'asc' } })
+  assert.deepEqual(txs.map(t => t.date.toISOString().slice(0, 10)), [firstOfMonth(1), firstOfMonth(0), firstOfMonth(-1)])
+})
+
+it('retomar no mesmo dia de uma ocorrência ainda gera a de hoje', async () => {
+  const a = await mkUser()
+  const today = dates.todaySP()
+  const { json } = await create(a.token, { startDate: today })
+  await call(R.one.PATCH, 'PATCH', `/api/livro-caixa/recurrences/${json.id}`, a.token, { status: 'paused' }, { id: json.id })
+  await prisma.transaction.deleteMany({ where: { recurrenceId: json.id } }) // como se hoje tivesse passado pausada
+  await call(R.one.PATCH, 'PATCH', `/api/livro-caixa/recurrences/${json.id}`, a.token, { status: 'active' }, { id: json.id })
+  const txs = await prisma.transaction.findMany({ where: { recurrenceId: json.id } })
+  assert.deepEqual(txs.map(t => t.date.toISOString().slice(0, 10)), [today])
+})
+
+it('quem ficou sem Pro e voltou não recebe os lançamentos do período sem plano', async () => {
+  const a = await mkUser('pro')
+  const { json } = await create(a.token, { startDate: firstOfMonth(1) }) // 2 lançamentos
+  assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 2)
+
+  // perde o plano e abre o painel: nada é gerado e o período fica marcado como pulado
+  await prisma.user.update({ where: { id: a.id }, data: { subscriptionPlan: 'free' } })
+  assert.equal((await call(R.dashboard.GET, 'GET', '/api/livro-caixa/dashboard', a.token)).status, 200)
+  const marked = await prisma.recurrence.findFirstOrThrow({ where: { id: json.id } })
+  assert.equal(marked.skippedThrough?.toISOString().slice(0, 10), dates.todaySP())
+
+  // lacunas no passado (meses sem plano) e volta ao Pro: nada atrasado é criado
+  await prisma.recurrence.update({ where: { id: json.id }, data: { startDate: new Date(`${firstOfMonth(3)}T00:00:00.000Z`) } })
+  await prisma.user.update({ where: { id: a.id }, data: { subscriptionPlan: 'pro' } })
+  await call(R.list.GET, 'GET', '/api/livro-caixa/recurrences', a.token)
+  assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 2, 'meses sem plano não são criados')
+
+  // o próximo mês volta a ser gerado
+  await lib.materializeRecurrences({ onlyUserId: a.id, today: firstOfMonth(-1) })
+  assert.equal(await prisma.transaction.count({ where: { userId: a.id } }), 3)
+})
+
+it('a tarefa diária também marca o período sem plano e nunca recua a marca', async () => {
+  const f = await mkUser('free')
+  const r = await prisma.recurrence.create({ data: { userId: f.id, type: 'expense', description: 'Internet', category: 'Internet', value: '100.00', frequency: 'monthly', startDate: new Date(`${firstOfMonth(1)}T00:00:00.000Z`) } })
+  process.env.RECURRENCE_CRON_SECRET = 'segredo-de-teste-com-mais-de-trinta-caracteres'
+  const run = await call(R.run.POST, 'POST', '/api/livro-caixa/recurrences/run', null, undefined, undefined, { 'x-cron-secret': process.env.RECURRENCE_CRON_SECRET })
+  assert.equal(run.status, 200)
+  assert.equal((await prisma.recurrence.findFirstOrThrow({ where: { id: r.id } })).skippedThrough?.toISOString().slice(0, 10), dates.todaySP())
+
+  // rodar com uma data anterior não diminui a marca
+  await lib.materializeRecurrences({ onlyUserId: f.id, today: firstOfMonth(2) })
+  assert.equal((await prisma.recurrence.findFirstOrThrow({ where: { id: r.id } })).skippedThrough?.toISOString().slice(0, 10), dates.todaySP())
+  assert.equal(await prisma.transaction.count({ where: { userId: f.id } }), 0)
 })
 
 it('cancelada não gera mais, mantém os lançamentos já criados e não pode ser reativada', async () => {

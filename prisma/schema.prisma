@@ -148,6 +148,7 @@ model Recurrence {
   startDate     DateTime @map("start_date") @db.Date
   endDate       DateTime? @map("end_date") @db.Date
   status        String   @default("active") // active | paused | cancelled
+  skippedThrough DateTime? @map("skipped_through") @db.Date // não gerar lançamentos até esta data (pausa ou período sem plano Pro)
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

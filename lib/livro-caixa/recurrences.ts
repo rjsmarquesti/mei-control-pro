@@ -104,9 +104,18 @@ export async function materializeRecurrences(opts: { onlyUserId?: string; onlyId
     include: { user: { select: { subscriptionPlan: true, subscriptionExpiresAt: true, isTrial: true, status: true } } },
   })
 
+  const todayDate = parseDateOnly(today)
   let created = 0
   for (const r of recs) {
-    if (!hasAccess(effectivePlan(r.user) as Plan, 'pro')) continue
+    if (!hasAccess(effectivePlan(r.user) as Plan, 'pro')) {
+      // Sem Pro: marca o período como pulado, para não criar os meses atrasados quando o cliente voltar.
+      await prisma.recurrence.updateMany({
+        where: { id: r.id, OR: [{ skippedThrough: null }, { skippedThrough: { lt: todayDate } }] },
+        data: { skippedThrough: todayDate },
+      })
+      continue
+    }
+    const skipThrough = r.skippedThrough ? toISODate(r.skippedThrough) : null
     const existing = await prisma.transaction.findMany({
       where: { recurrenceId: r.id },
       select: { date: true },
@@ -118,7 +127,7 @@ export async function materializeRecurrences(opts: { onlyUserId?: string; onlyId
       status: r.status as RecurrenceStatus,
       upTo: today,
       existing: existing.map(e => toISODate(e.date)),
-    })
+    }).filter(d => !skipThrough || d > skipThrough)
     if (dates.length === 0) continue
     const { count } = await prisma.transaction.createMany({
       data: dates.map(d => ({
