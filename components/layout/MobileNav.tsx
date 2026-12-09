@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, TrendingUp, Plus, BarChart3, User,
   Menu, X, ArrowDownLeft, ArrowUpRight, FileText,
-  Receipt, Tag, CreditCard, ChevronRight, LineChart,
+  Receipt, Tag, CreditCard, ChevronRight, LineChart, BookOpen,
 } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
@@ -25,6 +25,7 @@ const allNav = [
   { href: '/dashboard/financeiro', icon: TrendingUp, label: 'Financeiro' },
   { href: '/dashboard/receitas', icon: ArrowDownLeft, label: 'Receitas' },
   { href: '/dashboard/despesas', icon: ArrowUpRight, label: 'Despesas' },
+  { href: '/dashboard/livro-caixa', icon: BookOpen, label: 'Livro Caixa' },
   { href: '/dashboard/relatorios', icon: BarChart3, label: 'Relatórios' },
   { href: '/dashboard/relatorios-avancados', icon: LineChart, label: 'Rel. Avançados' },
   { href: '/dashboard/irpf', icon: FileText, label: 'IRPF Anual' },
@@ -39,7 +40,9 @@ export function MobileNav() {
   const { brandSettings } = useAppStore()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const isActive = (href: string) => pathname === href
+  // Só o Livro Caixa tem subpáginas; os demais itens continuam com comparação exata.
+  const isActive = (href: string) =>
+    pathname === href || (href === '/dashboard/livro-caixa' && !!pathname?.startsWith('/dashboard/livro-caixa/'))
 
   return (
     <>

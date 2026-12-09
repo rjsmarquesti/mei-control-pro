@@ -7,7 +7,7 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard, TrendingUp, ArrowDownLeft, ArrowUpRight,
   BarChart3, FileText, Receipt, Tag, CreditCard, User,
-  ChevronRight, Lock, Sparkles, LineChart, Gauge,
+  ChevronRight, Lock, Sparkles, LineChart, Gauge, BookOpen,
 } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { usePlan } from '@/hooks/usePlan'
@@ -20,6 +20,7 @@ const navItems: { href: string; icon: any; label: string; badge?: string; requir
   { href: '/dashboard/controle-financeiro', icon: Gauge,      label: 'Controle Financeiro',  requiredPlan: 'pro', badge: 'PRO' },
   { href: '/dashboard/receitas',     icon: ArrowDownLeft,   label: 'Receitas',       requiredPlan: 'free' },
   { href: '/dashboard/despesas',     icon: ArrowUpRight,    label: 'Despesas',       requiredPlan: 'free' },
+  { href: '/dashboard/livro-caixa',  icon: BookOpen,        label: 'Livro Caixa',    requiredPlan: 'free' },
   { href: '/dashboard/relatorios',            icon: BarChart3,  label: 'Relatórios',          requiredPlan: 'pro' },
   { href: '/dashboard/relatorios-avancados', icon: LineChart,  label: 'Rel. Avançados', requiredPlan: 'pro', badge: 'PRO' },
   { href: '/dashboard/irpf',          icon: FileText,  label: 'IRPF Anual',          requiredPlan: 'premium',       badge: 'NOVO' },
@@ -53,7 +54,9 @@ export function Sidebar() {
   const { brandSettings, user } = useAppStore()
   const { plan, hasAccess } = usePlan()
 
-  const isActive = (href: string) => pathname === href
+  // Só o Livro Caixa tem subpáginas; os demais itens continuam com comparação exata.
+  const isActive = (href: string) =>
+    pathname === href || (href === '/dashboard/livro-caixa' && !!pathname?.startsWith('/dashboard/livro-caixa/'))
 
   return (
     <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 border-r border-border/60 bg-surface/80 backdrop-blur-xl z-30">
