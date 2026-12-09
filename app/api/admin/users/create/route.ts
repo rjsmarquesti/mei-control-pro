@@ -10,8 +10,15 @@ export async function POST(req: NextRequest) {
   if ('error' in auth) return auth.error
 
   try {
-    const { name, email, password, phone, city, plan = 'free' } = await req.json()
-    if (!email || !password) return NextResponse.json({ error: 'Email e senha obrigatórios' }, { status: 400 })
+    const { name, email: rawEmail, password, phone, city, plan = 'free' } = await req.json()
+    if (!rawEmail || !password) return NextResponse.json({ error: 'Email e senha obrigatórios' }, { status: 400 })
+    if (String(password).length < 8) {
+      return NextResponse.json({ error: 'A senha precisa ter no mínimo 8 caracteres' }, { status: 400 })
+    }
+
+    const email = String(rawEmail).toLowerCase().trim()
+    const existing = await prisma.user.findUnique({ where: { email } })
+    if (existing) return NextResponse.json({ error: 'Este email já está cadastrado' }, { status: 409 })
 
     const passwordHash = await hashPassword(password)
     const expires = plan !== 'free' ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) : null
@@ -32,7 +39,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, userId: user.id })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Erro desconhecido'
-    return NextResponse.json({ error: msg }, { status: 500 })
+    console.error('[admin/users/create]', err)
+    return NextResponse.json({ error: 'Erro ao criar usuário' }, { status: 500 })
   }
 }
