@@ -25,3 +25,17 @@
 **Decisão:** Schema `sismei` DEVE estar em PGRST_DB_SCHEMAS no Supabase.
 **Por quê:** Sem isso, PostgREST recusa todas as queries ao schema sismei. Sintoma sutil: role retorna 'user' por fallback do catch.
 **Valor correto:** `PGRST_DB_SCHEMAS=public,storage,graphql_public,sismei`
+
+## 2026-12-09 — Recorrências do Livro Caixa geram só daqui pra frente
+**Decisão (Rogério):** ao voltar ao plano Pro, ou ao retomar uma recorrência pausada, os lançamentos do período sem direito/pausado NÃO são criados; a geração recomeça a partir de hoje (a ocorrência de hoje ainda entra na retomada).
+**Como:** coluna opcional `recurrences.skipped_through` (migration `20261208120000_recurrence_skipped_through`). Sem Pro, `materializeRecurrences` marca `skipped_through = hoje` (nunca recua); ao retomar, a rota PATCH marca "ontem". A geração descarta datas ≤ marca.
+**Limite conhecido:** a marca só é gravada se o sistema passar pela recorrência enquanto o cliente está sem Pro (abrir o Livro Caixa ou rodar `POST /api/livro-caixa/recurrences/run`). Por isso, na publicação, agendar o `run` diário no n8n (header `x-cron-secret`, `RECURRENCE_CRON_SECRET` ≥ 32 caracteres).
+**Alternativa descartada:** criar os meses atrasados de uma vez como pendentes (comportamento antigo) — inflava pendências sem o cliente ter usado o recurso.
+
+## 2026-12-09 — Livro Caixa MEI publicado (v1.6.0), migrations por container temporário
+**Decisão (Rogério):** publicar a `20261209a-v1.6.0` (ramo `feat/livro-caixa`, commit `4e3c867`) depois de testar localmente; `main` NÃO recebe o merge ainda.
+**Como:** dump do `sismei-db` → `prisma migrate deploy` (2 migrations aditivas) por container `node:20-alpine` temporário na rede `easypanel-producao` → push da tag → troca da imagem no `producao/app`. Procedimento completo em `feedback_deploy_sequence.md` (memória global).
+**Por quê container temporário:** a imagem standalone não inclui o CLI do Prisma e o Dockerfile não executa migrate no start; migration antes da imagem mantém o rollback para `20261207c-v1.5.10` possível.
+**Pendente:** tarefa diária `POST /api/livro-caixa/recurrences/run` no n8n com `RECURRENCE_CRON_SECRET` novo (exige `set_app_env` com bloco completo + redeploy); merge na `main`; teste logado em produção.
+
+**Atualização 09/12 (noite):** n8n conectado — `RECURRENCE_CRON_SECRET` criada em `producao/app` e workflow diário (00:10 BRT) ativo, execução de teste OK (`{ok:true, created:0}`). Pendente só o merge na `main` e a 1ª execução agendada.
