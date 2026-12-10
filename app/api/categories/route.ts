@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   const userId = await getUserFromRequest(req)
   if (!userId) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
 
-  const categories = await prisma.category.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } })
+  const categories = await prisma.category.findMany({ where: { userId, archivedAt: null }, orderBy: { createdAt: 'asc' } })
   return NextResponse.json(categories)
 }
 

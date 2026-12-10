@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserFromRequest } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { effectivePlan } from '@/lib/effective-plan'
 
 function serialize(t: { id: bigint; value: unknown }) {
   return { ...t, id: String(t.id) }
@@ -33,8 +34,11 @@ export async function POST(req: NextRequest) {
     const type = body.type === 'expense' ? 'expense' : 'revenue'
 
     if (type === 'revenue' || type === 'expense') {
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { subscriptionPlan: true } })
-      if (user?.subscriptionPlan === 'free') {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { subscriptionPlan: true, subscriptionExpiresAt: true, isTrial: true, status: true },
+      })
+      if (user && effectivePlan(user) === 'free') {
         const now = new Date()
         const start = new Date(now.getFullYear(), now.getMonth(), 1)
         const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)

@@ -15,6 +15,8 @@ const RULES: { matcher: RegExp; limit: number; windowMs: number }[] = [
   { matcher: /^\/api\/mei-verificar$/,limit: 10,  windowMs: 60_000  }, // 10 req/min — revalidação
   { matcher: /^\/api\/leads$/,        limit: 10,  windowMs: 60_000  }, // 10 req/min — captura pública (não afeta /api/leads/status do n8n)
   { matcher: /^\/api\/notifications\/register$/, limit: 5, windowMs: 60_000 }, // 5 req/min — dispara n8n/WhatsApp
+  { matcher: /^\/api\/livro-caixa\/(export|backup)(\/|$)/, limit: 10, windowMs: 60_000 }, // exportação/backup: operações pesadas
+  { matcher: /^\/api\/livro-caixa\//, limit: 120, windowMs: 60_000 }, // demais rotas do livro caixa
 ]
 
 // Limpa entradas expiradas a cada 500 req para evitar memory leak
@@ -73,5 +75,6 @@ export const config = {
     '/api/mei-verificar',
     '/api/leads',
     '/api/notifications/register',
+    '/api/livro-caixa/:path*',
   ],
 }

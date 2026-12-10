@@ -43,6 +43,19 @@ test('middleware: rota já coberta (/api/auth/login-notify) continua limitada a 
   assert.equal(limitOf('/api/auth/login-notify'), 10)
 })
 
+test('middleware: livro caixa — rotas comuns 120/min e export/backup 10/min por IP', () => {
+  const ip = `10.3.0.${++seq}`
+  for (let i = 0; i < 120; i++) assert.notEqual(call('/api/livro-caixa/entries', ip).status, 429, `pedido ${i + 1}`)
+  assert.equal(call('/api/livro-caixa/entries', ip).status, 429) // 121º
+  assert.equal(limitOf('/api/livro-caixa/export/csv'), 10)
+  assert.equal(limitOf('/api/livro-caixa/backup/export'), 10)
+  assert.equal(limitOf('/api/livro-caixa/backup/import/commit'), 10)
+})
+
+test('middleware: matcher inclui as rotas do livro caixa', () => {
+  assert.ok(config.matcher.includes('/api/livro-caixa/:path*'))
+})
+
 test('middleware: rota não listada continua sem limite', () => {
   const ip = `10.2.0.${++seq}`
   for (let i = 0; i < 50; i++) assert.notEqual(call('/api/transactions', ip).status, 429)

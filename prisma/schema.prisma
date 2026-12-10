@@ -44,6 +44,11 @@ model User {
   mapLeads      MapLead[]
   refreshTokens RefreshToken[]
 
+  // Livro Caixa
+  businessProfile BusinessProfile?
+  recurrences     Recurrence[]
+  attachments     Attachment[]
+
   @@map("users")
 }
 
@@ -85,12 +90,92 @@ model Transaction {
   status      String   @default("completed") // completed | pending | cancelled
   createdAt   DateTime @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Livro Caixa — todas opcionais: lançamentos antigos continuam válidos sem elas
+  paymentMethod  String?   @map("payment_method")
+  counterparty   String?
+  documentNumber String?   @map("document_number")
+  notes          String?
+  competence     DateTime? @db.Date // 1º dia do mês de competência; null = mês de `date`
+  recurrenceId   String?   @map("recurrence_id") @db.Uuid
+  importKey      String?   @map("import_key")
+  updatedAt      DateTime? @updatedAt @map("updated_at")
 
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recurrence  Recurrence?  @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@unique([userId, importKey])
+  @@unique([recurrenceId, date])
   @@index([userId, date])
   @@index([userId, type, date])
   @@index([userId, status, date])
   @@map("transactions")
+}
+
+model BusinessProfile {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @unique @map("user_id") @db.Uuid
+  tradeName          String?   @map("trade_name")
+  ownerName          String?   @map("owner_name")
+  phone              String?
+  email              String?
+  mainActivity       String?   @map("main_activity")
+  categoryLabel      String?   @map("category_label") // só organização interna, sem vínculo oficial
+  annualLimit        Decimal?  @map("annual_limit") @db.Decimal(12, 2)
+  limitSource        String?   @map("limit_source")
+  limitSourceDate    DateTime? @map("limit_source_date") @db.Date
+  openingBalance     Decimal   @default(0) @map("opening_balance") @db.Decimal(12, 2)
+  openingBalanceDate DateTime? @map("opening_balance_date") @db.Date
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("business_profiles")
+}
+
+model Recurrence {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  type          String // revenue | expense
+  description   String
+  category      String
+  value         Decimal  @db.Decimal(10, 2)
+  paymentMethod String?  @map("payment_method")
+  counterparty  String?
+  notes         String?
+  frequency     String // monthly | weekly | yearly
+  startDate     DateTime @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  status        String   @default("active") // active | paused | cancelled
+  skippedThrough DateTime? @map("skipped_through") @db.Date // não gerar lançamentos até esta data (pausa ou período sem plano Pro)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId, status])
+  @@map("recurrences")
+}
+
+model Attachment {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  transactionId BigInt   @map("transaction_id")
+  storedName    String   @unique @map("stored_name") // gerado no servidor
+  originalName  String   @map("original_name")
+  mime          String
+  size          Int
+  sha256        String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([transactionId])
+  @@map("attachments")
 }
 
 model Category {
@@ -100,6 +185,7 @@ model Category {
   type      String // revenue | expense
   color     String   @default("#7C3AED")
   createdAt DateTime @default(now()) @map("created_at")
+  archivedAt DateTime? @map("archived_at") // Livro Caixa: arquivar não altera lançamentos antigos
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
