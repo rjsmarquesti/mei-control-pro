@@ -7,11 +7,17 @@ import { ensureLivroCaixaSetup } from '@/lib/livro-caixa/categories-default'
 import { profileUpdateSchema, serializeProfile } from '@/lib/livro-caixa/schemas'
 import { parseDateOnly, todaySP } from '@/lib/livro-caixa/dates'
 
+/** O CNPJ vive na conta (editado em Perfil); aqui é só leitura, para não guardar o dado em dois lugares. */
+async function withCnpj(userId: string, profile: ReturnType<typeof serializeProfile>) {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { cnpj: true } })
+  return { ...profile, cnpj: u?.cnpj ?? null }
+}
+
 export async function GET(req: NextRequest) {
   const auth = await authenticate(req)
   if (isResponse(auth)) return auth
   try {
-    return NextResponse.json(serializeProfile(await ensureLivroCaixaSetup(auth.userId)))
+    return NextResponse.json(await withCnpj(auth.userId, serializeProfile(await ensureLivroCaixaSetup(auth.userId))))
   } catch (err) {
     return serverError('profile.get', err)
   }
@@ -55,7 +61,7 @@ export async function PUT(req: NextRequest) {
     if (count === 0) return badRequest('Perfil não encontrado')
     const after = await prisma.businessProfile.findUniqueOrThrow({ where: { userId: auth.userId } })
     await audit(req, auth.userId, 'livro_caixa.profile.update', after.id, serializeProfile(before), serializeProfile(after))
-    return NextResponse.json(serializeProfile(after))
+    return NextResponse.json(await withCnpj(auth.userId, serializeProfile(after)))
   } catch (err) {
     return serverError('profile.update', err)
   }

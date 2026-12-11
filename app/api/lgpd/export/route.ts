@@ -10,14 +10,17 @@ export async function GET(req: NextRequest) {
     const userId = await getUserFromRequest(req)
     if (!userId) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
 
-    const [profile, transactions, dasPayments, consents] = await Promise.all([
+    const [profile, transactions, dasPayments, consents, businessProfile, recurrences, categories, attachments] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, name: true, email: true, phone: true, city: true, cnpj: true, role: true, status: true, subscriptionPlan: true, subscriptionExpiresAt: true, createdAt: true },
+        select: { id: true, name: true, email: true, phone: true, city: true, company: true, cnpj: true, activity: true, meiSince: true, role: true, status: true, subscriptionPlan: true, subscriptionExpiresAt: true, createdAt: true },
       }),
       prisma.transaction.findMany({
         where: { userId },
-        select: { id: true, date: true, type: true, description: true, category: true, value: true, status: true, createdAt: true },
+        select: {
+          id: true, date: true, type: true, description: true, category: true, value: true, status: true, createdAt: true,
+          paymentMethod: true, counterparty: true, documentNumber: true, notes: true, competence: true, recurrenceId: true,
+        },
         orderBy: { date: 'desc' },
       }),
       prisma.dasPayment.findMany({
@@ -29,6 +32,31 @@ export async function GET(req: NextRequest) {
         where: { userId },
         select: { termsVersion: true, privacyVersion: true, acceptedAt: true },
         orderBy: { acceptedAt: 'desc' },
+      }),
+      prisma.businessProfile.findUnique({
+        where: { userId },
+        select: {
+          tradeName: true, ownerName: true, phone: true, email: true, mainActivity: true, categoryLabel: true,
+          annualLimit: true, limitSource: true, limitSourceDate: true, openingBalance: true, openingBalanceDate: true,
+        },
+      }),
+      prisma.recurrence.findMany({
+        where: { userId },
+        select: {
+          id: true, type: true, description: true, category: true, value: true, paymentMethod: true, counterparty: true,
+          notes: true, frequency: true, startDate: true, endDate: true, status: true, createdAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.category.findMany({
+        where: { userId },
+        select: { name: true, type: true, color: true, createdAt: true, archivedAt: true },
+        orderBy: { name: 'asc' },
+      }),
+      prisma.attachment.findMany({
+        where: { userId },
+        select: { transactionId: true, originalName: true, mime: true, size: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
       }),
     ])
 
@@ -54,6 +82,10 @@ export async function GET(req: NextRequest) {
       transactions,
       das_payments: dasPayments,
       consents,
+      business_profile: businessProfile,
+      recurrences,
+      categories,
+      attachments,
     }
 
     return new NextResponse(JSON.stringify(exportData, (_key, value) => typeof value === 'bigint' ? value.toString() : value, 2), {
@@ -64,7 +96,7 @@ export async function GET(req: NextRequest) {
       },
     })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Erro desconhecido'
-    return NextResponse.json({ error: msg }, { status: 500 })
+    console.error('lgpd.export', err)
+    return NextResponse.json({ error: 'Erro ao exportar os dados.' }, { status: 500 })
   }
 }
