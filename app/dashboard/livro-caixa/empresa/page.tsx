@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Building2 } from 'lucide-react'
 import { otherFieldErrors, useFocusFirstInvalid } from '@/components/livro-caixa/useFocusFirstInvalid'
 import { LivroCaixaShell } from '@/components/livro-caixa/LivroCaixaShell'
@@ -26,6 +27,7 @@ interface Profile {
 }
 
 type Form = Record<keyof Profile, string>
+type ProfileResponse = Profile & { cnpj: string | null }
 
 const toForm = (p: Profile): Form => ({
   tradeName: p.tradeName ?? '',
@@ -43,14 +45,15 @@ const toForm = (p: Profile): Form => ({
 
 export default function EmpresaPage() {
   const [form, setForm] = useState<Form | null>(null)
+  const [cnpj, setCnpj] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<ApiError | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    lcRequest<Profile>('/api/livro-caixa/business-profile').then(r => {
-      if (r.ok) setForm(toForm(r.data))
+    lcRequest<ProfileResponse>('/api/livro-caixa/business-profile').then(r => {
+      if (r.ok) { setForm(toForm(r.data)); setCnpj(r.data.cnpj) }
       else setLoadError(r.error)
     })
   }, [])
@@ -120,6 +123,13 @@ export default function EmpresaPage() {
               {text('email', 'E-mail', { max: 160, type: 'email', autoComplete: 'email' })}
               {text('mainActivity', 'Atividade principal', { max: 160, className: 'sm:col-span-2', hint: 'Ex.: Manicure, venda de doces, conserto de celulares.' })}
               {text('categoryLabel', 'Categoria do MEI', { max: 60, hint: 'Ex.: Comércio, Serviços, Indústria.' })}
+              <div className="sm:col-span-2">
+                <p className="text-sm font-medium text-foreground">CNPJ</p>
+                <p className="text-sm text-foreground mt-1">{cnpj || 'Não informado'}</p>
+                <Link href="/dashboard/perfil" className={cn('inline-flex min-h-11 items-center text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground rounded', focusRing)}>
+                  {cnpj ? 'Alterar no seu Perfil' : 'Informar no seu Perfil'}
+                </Link>
+              </div>
             </div>
           </fieldset>
 
